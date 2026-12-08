@@ -52,3 +52,5 @@ With Docker running, install the browser once with `npx playwright install chrom
 - `npm run test:web` builds the frontend and runs the browser tests against the real API and test database.
 
 GitHub Actions runs the full suite on pushes and pull requests.
+
+<!--  -->
