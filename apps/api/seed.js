@@ -9,19 +9,23 @@ const users = [
 ];
 
 try {
-  const existing = await prisma.user.findMany({ select: { mobile: true } });
-  const pending = users.filter(([, mobile]) => !existing.some(user => user.mobile === mobile));
-  const passwords = pending.map(([, , , variable]) => process.env[variable]);
-  if (passwords.some(password => !password || password.length < 12 || password.length > 128)) {
-    throw new Error('Set a 12-128 character password for each account being created.');
+  const passwords = users.map(([, , , variable]) => process.env[variable]);
+  const missingPasswords = users
+    .filter((_, index) => !passwords[index])
+    .map(([, , , variable]) => variable);
+  if (missingPasswords.length) {
+    throw new Error(`Set a password for each account: ${missingPasswords.join(', ')}.`);
   }
   if (new Set(passwords).size !== passwords.length) {
     throw new Error('Choose a different initial password for each account.');
   }
-  const data = await Promise.all(pending.map(async ([name, mobile, role], index) => ({
+  const data = await Promise.all(users.map(async ([name, mobile, role], index) => ({
     name, mobile, role, passwordHash: await hashPassword(passwords[index]),
   })));
-  if (data.length) await prisma.user.createMany({ data, skipDuplicates: true });
+  await prisma.$transaction([
+    prisma.user.deleteMany({ where: { mobile: { in: users.map(([, mobile]) => mobile) } } }),
+    prisma.user.createMany({ data }),
+  ]);
   console.log('Initial accounts are ready.');
 } finally {
   await prisma.$disconnect();

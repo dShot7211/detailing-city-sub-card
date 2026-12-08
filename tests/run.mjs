@@ -63,6 +63,8 @@ try {
   runNode([prisma, 'generate'], 'apps/api');
   runNode([prisma, 'migrate', 'deploy'], 'apps/api');
   runNode(['seed.js'], 'apps/api');
+  apiEnv.AVINASH_PASSWORD = randomBytes(6).toString('base64url');
+  runNode(['seed.js'], 'apps/api');
   if (project !== 'api') runNode(['../../node_modules/next/dist/bin/next', 'build'], 'apps/web');
 
   const servers = await Promise.all([reservePort(), reservePort()]);
